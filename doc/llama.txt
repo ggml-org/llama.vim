@@ -37,6 +37,10 @@ normal mode:
 - Esc         - cancel the instruction
 - <leader>lld - toggle the debug pane
 
+All of the keymaps above can be disabled individually by setting the
+corresponding `keymap_*` option to an empty string, or all at once by setting
+`default_keymaps` to `v:false`.
+
 ================================================================================
 Commands
 
@@ -161,6 +165,7 @@ Currently the default config is:
 		    \ 'ring_chunk_size':        64,
 		    \ 'ring_scope':             1024,
 		    \ 'ring_update_ms':         1000,
+		    \ 'default_keymaps':        v:true,
 		    \ 'keymap_fim_trigger':     "<leader>llf",
 		    \ 'keymap_fim_accept_full': "<Tab>",
 		    \ 'keymap_fim_accept_line': "<S-Tab>",
@@ -255,7 +260,11 @@ parameters for the ring-buffer with extra context:
 
 - {ring_update_ms}		how often to process queued chunks in normal mode
 
-keymaps parameters:
+keymaps parameters (set to an empty string to disable):
+
+- {default_keymaps}		install the default keymaps
+						(v:true to enable, v:false to disable; default: v:true)
+						explicitly configured keymaps are installed even when disabled
 
 - {keymap_fim_trigger}		keymap to trigger the auto completion, default: <leader>llf
 
@@ -280,6 +289,9 @@ keymaps parameters:
 - {keymap_inst_cancel}		keymap to cancel the instruction, default: <Esc>
 
 - {keymap_debug_toggle}		keymap to toggle the debug pane, default: <leader>lld
+
+Set `default_keymaps` to `v:false` to disable all default keymaps at once.
+Explicitly configured `keymap_*` values are still installed.
 
 Example:
 
@@ -338,6 +350,17 @@ Example:
 
 		" Switch FIM and instruction requests to another server.
 		:LlamaProfile gmktec
+<
+6. Disable all default keymaps (lazy.nvim, lua):
+>lua
+		{
+			'ggml-org/llama.vim',
+			init = function()
+				vim.g.llama_config = {
+					default_keymaps = false,
+				}
+			end,
+		}
 <
 To adjust the colors for hint and info texts, `llama.vim` provides the
 highlight group `llama_hl_fim_hint` and `llama_hl_fim_info`. You can modify these

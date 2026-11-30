@@ -114,7 +114,24 @@ Examples:
     let g:llama_config.keymap_inst_cancel   = "<Esc>"
     ```
 
-6. Configure named llama.cpp servers:
+6. Disable all default keymaps
+
+    ```lua
+    {
+        'ggml-org/llama.vim',
+        init = function()
+            vim.g.llama_config = {
+                default_keymaps = false,
+            }
+        end,
+    }
+    ```
+
+    Explicit `keymap_*` options are still installed, so you can bind only the
+    functions you need. To disable a single default keymap, set the
+    corresponding `keymap_*` option to an empty string.
+
+7. Configure named llama.cpp servers:
 
     ```vim
     let g:llama_config.profiles = {
