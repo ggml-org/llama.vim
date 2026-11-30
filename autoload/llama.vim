@@ -57,6 +57,8 @@ highlight default llama_hl_fim_info guifg=#77ff2f ctermfg=119
 "
 " keymaps parameters (empty string to disable):
 "
+"   default_keymaps:        install the default keymaps (v:false to disable),
+"                           default: v:true
 "   keymap_fim_trigger:     keymap to trigger the completion, default: <leader>llf
 "   keymap_fim_accept_full: keymap to accept full suggestion, default: <Tab>
 "   keymap_fim_accept_line: keymap to accept line suggestion, default: <S-Tab>
@@ -96,6 +98,7 @@ let s:default_config = {
     \ 'ring_chunk_size':        64,
     \ 'ring_scope':             1024,
     \ 'ring_update_ms':         1000,
+    \ 'default_keymaps':        v:true,
     \ 'keymap_fim_trigger':     "<leader>llf",
     \ 'keymap_fim_accept_full': "<Tab>",
     \ 'keymap_fim_accept_line': "<S-Tab>",
@@ -139,7 +142,17 @@ for [old_key, new_key] in items(s:renames)
     endif
 endfor
 
+let s:llama_config_user = llama_config
+
 let g:llama_config = extendnew(s:default_config, llama_config, 'force')
+
+if !g:llama_config.default_keymaps
+    for l_key in keys(g:llama_config)
+        if l_key =~# '^keymap_' && !has_key(s:llama_config_user, l_key)
+            let g:llama_config[l_key] = ''
+        endif
+    endfor
+endif
 
 let s:llama_enabled = v:false
 
