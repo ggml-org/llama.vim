@@ -273,7 +273,6 @@ function! llama#disable()
     call llama#fim_hide()
 
     autocmd! llama
-    silent! autocmd! llama_filetype_check
 
     " TODO: these unmaps don't seem to work properly
     if g:llama_config.keymap_fim_trigger != ''
