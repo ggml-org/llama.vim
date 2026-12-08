@@ -134,7 +134,7 @@ Examples:
     ```
 
     This will prevent the plugin from enabling when the filetype matches any
-    of the entries in the `disabled_filetypes` list. 
+    of the entries in the `disabled_filetypes` list.
 
     Additionally, using `enabled_filetypes` one can disable code completion for
     all filetypes, then further only enabled it for specific filetypes. eg:

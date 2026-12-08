@@ -38,8 +38,8 @@ highlight default llama_hl_fim_info guifg=#77ff2f ctermfg=119
 "   max_cache_keys:   max number of cached completions to keep in result_cache
 "   enable_at_startup: enable llama.vim functionality at startup (default: v:true)
 "   disabled_filetypes: list of filetypes to disable code completion (default: [])
-"   enable_filetypes:   list of filetypes to enable code completion (default: [])
-"                       overrides disabled filetypes, useful if used with disabled_filetypes = [""] 
+"   enabled_filetypes:  list of filetypes to enable code completion (default: [])
+"                       overrides disabled filetypes, useful if used with disabled_filetypes = [""]
 "
 " ring buffer of chunks, accumulated with time upon:
 "
@@ -255,11 +255,11 @@ function! s:check_filetype()
             call llama#disable()
 
             " now that llama is disabled the autocmd group will not be called
-            " so we must re-add in the check_filetype autocmd 
+            " so we must re-add in the check_filetype autocmd
             "
-            " NOTE because of this, if the user disables the plugin manually, 
+            " NOTE because of this, if the user disables the plugin manually,
             " This filetype check will not be performed until the user
-            " manually re-enables the plugin. 
+            " manually re-enables the plugin.
             call llama#setup_filetype_check_autocmds()
         endif
     else
