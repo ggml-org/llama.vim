@@ -100,7 +100,7 @@ Start the llama.cpp server with a FIM-compatible model. For example:
 
 >sh
 		$ llama-server \
-				-m {model.gguf} --port 8012 -ngl 99 -fa -dt 0.1 \
+				-m {model.gguf} --port 8012 -ngl 99 \
 				--ubatch-size 512 --batch-size 1024 \
 				--ctx-size 0 --cache-reuse 256
 <
