@@ -37,6 +37,8 @@ highlight default llama_hl_fim_info guifg=#77ff2f ctermfg=119
 "   max_line_suffix:  do not auto-trigger FIM completion if there are more than this number of characters to the right of the cursor
 "   max_cache_keys:   max number of cached completions to keep in result_cache
 "   enable_at_startup: enable llama.vim functionality at startup (default: v:true)
+"   disabled_filetypes: filetypes to disable code completion for, '*' disables all (default: [])
+"   enabled_filetypes: filetypes to enable code completion for, overrides disabled_filetypes (default: [])
 "
 " ring buffer of chunks, accumulated with time upon:
 "
@@ -109,6 +111,8 @@ let s:default_config = {
     \ 'keymap_inst_cancel':     "<Esc>",
     \ 'keymap_debug_toggle':    "<leader>lld",
     \ 'enable_at_startup':      v:true,
+    \ 'disabled_filetypes':     [],
+    \ 'enabled_filetypes':      [],
     \ }
 
 let llama_config = get(g:, 'llama_config', s:default_config)
@@ -142,6 +146,13 @@ endfor
 let g:llama_config = extendnew(s:default_config, llama_config, 'force')
 
 let s:llama_enabled = v:false
+
+" check if the plugin should be disabled for the given filetype
+function! s:is_filetype_disabled(ft) abort
+    let l:is_disabled = index(g:llama_config.disabled_filetypes, a:ft) >= 0 || index(g:llama_config.disabled_filetypes, '*') >= 0
+    let l:is_enabled = index(g:llama_config.enabled_filetypes, a:ft) >= 0 || index(g:llama_config.enabled_filetypes, '*') >= 0
+    return l:is_disabled && !l:is_enabled
+endfunction
 
 " containes cached responses from the server
 " each key maps to a ring buffer of up to n_cmpl individual completion responses
@@ -625,6 +636,11 @@ endfunction
 " do_evict - evict chunks that are very similar to the new one
 "
 function! s:pick_chunk(text, no_mod, do_evict)
+    " exit for disabled filetypes
+    if s:is_filetype_disabled(&filetype)
+        return
+    endif
+
     " do not pick chunks from buffers with pending changes or buffers that are not files
     if a:no_mod && (getbufvar(bufnr('%'), '&modified') || !buflisted(bufnr('%')) || !filereadable(expand('%')))
         return
@@ -897,6 +913,11 @@ endfunction
 " the main FIM call
 " takes local context around the cursor and sends it together with the extra context to the server for completion
 function! llama#fim(pos_x, pos_y, is_auto, prev, use_cache) abort
+    " exit for disabled filetypes
+    if s:is_filetype_disabled(&filetype)
+        return
+    endif
+
     let l:pos_x = a:pos_x
     let l:pos_y = a:pos_y
 
@@ -1163,6 +1184,11 @@ endfunction
 function! s:fim_try_hint(pos_x, pos_y)
     " show the suggestion only in insert mode
     if mode() !~# '\v^(i|ic|ix)$'
+        return
+    endif
+
+    " exit for disabled filetypes
+    if s:is_filetype_disabled(&filetype)
         return
     endif
 
@@ -1689,6 +1715,11 @@ function! llama#inst_build(l0, l1, inst, inst_prev = [])
 endfunction
 
 function! llama#inst(l0, l1)
+    " exit for disabled filetypes
+    if s:is_filetype_disabled(&filetype)
+        return
+    endif
+
     let l:l0 = a:l0
     let l:l1 = a:l1
 

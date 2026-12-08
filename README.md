@@ -114,7 +114,37 @@ Examples:
     let g:llama_config.keymap_inst_cancel   = "<Esc>"
     ```
 
-6. Configure named llama.cpp servers:
+6. Disable code completion for certain filetypes (e.g., markdown)
+
+    ```vim
+    let g:llama_config.disabled_filetypes = ['markdown', 'text']
+    ```
+
+    Or with lazy.nvim:
+
+    ```lua
+    {
+        'ggml-org/llama.vim',
+        init = function()
+            vim.g.llama_config = {
+                disabled_filetypes = { 'markdown', 'text' },
+            }
+        end,
+    }
+    ```
+
+    This will prevent code completion from being triggered when the current
+    filetype is in the `disabled_filetypes` list.
+
+    Additionally, using `enabled_filetypes` one can disable code completion
+    for all filetypes, and then only enable it for specific filetypes. eg:
+
+    ```vim
+    let g:llama_config.disabled_filetypes = ['*']
+    let g:llama_config.enabled_filetypes = ['rust']
+    ```
+
+7. Configure named llama.cpp servers:
 
     ```vim
     let g:llama_config.profiles = {
