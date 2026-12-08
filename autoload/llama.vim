@@ -235,21 +235,24 @@ function! s:rand(i0, i1) abort
     return a:i0 + rand() % (a:i1 - a:i0 + 1)
 endfunction
 
+function! s:is_filetype_disabled(ft) abort
+    let l:is_disabled = index(g:llama_config.disabled_filetypes, a:ft) >= 0 || index(g:llama_config.disabled_filetypes, '*') >= 0
+    let l:is_enabled = index(g:llama_config.enabled_filetypes, a:ft) >= 0 || index(g:llama_config.enabled_filetypes, '*') >= 0
+    return l:is_disabled && !l:is_enabled
+endfunction
+
 " check if current filetype is in disabled_filetypes list and enable/disable accordingly
 function! s:check_filetype()
     let l:current_ft = &filetype
 
     " skip if not in a real buffer
-    if !buflisted(bufnr('%')) || !filereadable(expand('%'))
+    if !buflisted(bufnr('%')) || empty(bufname('%')) || &buftype !=# ''
         return
     endif
 
     call llama#debug_log('check_filetype for filetype: ' . l:current_ft)
 
-    let l:is_disabled = index(g:llama_config.disabled_filetypes, l:current_ft) >= 0 || index(g:llama_config.disabled_filetypes, '*') >= 0
-    let l:is_enabled = index(g:llama_config.enabled_filetypes, l:current_ft) >= 0 || index(g:llama_config.enabled_filetypes, '*') >= 0
-
-    if l:is_disabled && !l:is_enabled
+    if s:is_filetype_disabled(l:current_ft)
         " filetype is disabled, disabled plugin
         if s:llama_enabled
             call llama#disable()
@@ -590,13 +593,14 @@ endfunction
 function! llama#setup_filetype_check_autocmds()
     augroup llama
         autocmd BufEnter * call s:check_filetype()
+        autocmd FileType * call s:check_filetype()
     augroup END
 endfunction
 
 function! llama#enable()
     " check if current filetype is in disabled_filetypes list
     let l:current_ft = &filetype
-    if index(g:llama_config.disabled_filetypes, l:current_ft) >= 0 && index(g:llama_config.enabled_filetypes, l:current_ft) == -1
+    if s:is_filetype_disabled(l:current_ft)
         call llama#debug_log('plugin not enabled for filetype: ' . l:current_ft)
         call llama#setup_filetype_check_autocmds()
         return
