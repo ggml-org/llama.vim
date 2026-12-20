@@ -326,6 +326,10 @@ function! s:fetch_status(url, type)
         \ "--url", a:url,
         \ ]
 
+    if exists("g:llama_config.api_key") && len(g:llama_config.api_key) > 0
+        call extend(l:curl_command, ['--header', 'Authorization: Bearer ' .. g:llama_config.api_key])
+    endif
+
     if s:ghost_text_nvim
         let l:job = jobstart(l:curl_command, {
             \ 'on_stdout': function('s:status_on_response', [a:type]),
