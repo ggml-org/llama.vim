@@ -34,6 +34,7 @@ highlight default llama_hl_fim_info guifg=#77ff2f ctermfg=119
 "   show_info:        show extra info about the inference (0 - disabled, 1 - statusline, 2 - inline)
 "   info_compact:     info message length (0 - full, 1 - short ms and t/s, 2 - remove t/s, 3 - also remove e:, q:, C:, 4 - only c: and r:)
 "   auto_fim:         trigger FIM completion automatically on cursor movement
+"   fim_debounce_ms:  delay (in ms) before retrying a FIM completion when one is already in progress
 "   max_line_suffix:  do not auto-trigger FIM completion if there are more than this number of characters to the right of the cursor
 "   max_cache_keys:   max number of cached completions to keep in result_cache
 "   enable_at_startup: enable llama.vim functionality at startup (default: v:true)
@@ -61,8 +62,8 @@ highlight default llama_hl_fim_info guifg=#77ff2f ctermfg=119
 "   keymap_fim_accept_full: keymap to accept full suggestion, default: <Tab>
 "   keymap_fim_accept_line: keymap to accept line suggestion, default: <S-Tab>
 "   keymap_fim_accept_word: keymap to accept word suggestion, default: <leader>ll]
-"   keymap_fim_next:        keymap to cycle to next completion,  default: <C-J>
-"   keymap_fim_prev:        keymap to cycle to prev completion,  default: <C-K>
+"   keymap_fim_next:        keymap to cycle to next completion,  default: <C-L>
+"   keymap_fim_prev:        keymap to cycle to prev completion,  default: <C-H>
 "   keymap_debug_toggle:    keymap to toggle the debug pane,  default: <leader>lld
 "   keymap_inst_trigger:    keymap to trigger the instruction command, default: <leader>lli
 "   keymap_inst_rerun:      keymap to rerun the instruction, default: <leader>llr
@@ -91,6 +92,7 @@ let s:default_config = {
     \ 'show_info':              2,
     \ 'info_compact':           3,
     \ 'auto_fim':               v:true,
+    \ 'fim_debounce_ms':        100,
     \ 'max_line_suffix':        8,
     \ 'max_cache_keys':         250,
     \ 'ring_n_chunks':          16,
@@ -101,8 +103,8 @@ let s:default_config = {
     \ 'keymap_fim_accept_full': "<Tab>",
     \ 'keymap_fim_accept_line': "<S-Tab>",
     \ 'keymap_fim_accept_word': "<leader>ll]",
-    \ 'keymap_fim_next':        "<C-J>",
-    \ 'keymap_fim_prev':        "<C-K>",
+    \ 'keymap_fim_next':        "<C-L>",
+    \ 'keymap_fim_prev':        "<C-H>",
     \ 'keymap_inst_trigger':    "<leader>lli",
     \ 'keymap_inst_rerun':      "<leader>llr",
     \ 'keymap_inst_continue':   "<leader>llc",
@@ -301,7 +303,8 @@ function! llama#status()
     let l:fim_base = substitute(g:llama_config.endpoint_fim, '/infill$', '', '')
     let l:inst_base = substitute(g:llama_config.endpoint_inst, '/v1/chat/completions$', '', '')
 
-    let s:status_messages = {'fim': '', 'inst': '', 'count': 0}
+    let s:status_messages = {'fim': '', 'inst': '', 'count': 0,
+        \ 'profile': get(g:llama_config, 'profile', '')}
 
     " If both endpoints are the same then we are running llama-server as a
     " router. Otherwise each are independent servers.
@@ -358,7 +361,9 @@ function! s:status_on_response(type, job_id, data, event = v:null)
         if a:type ==# 'both'
             let l:fim_status = s:get_model_status(g:llama_config.model_fim, l:models)
             let l:inst_status = s:get_model_status(g:llama_config.model_inst, l:models)
-            echo 'FIM model (' . g:llama_config.model_fim . '): ' . l:fim_status . ', Instruction model (' . g:llama_config.model_inst . '): ' . l:inst_status
+            echo s:status_prefix() . 'FIM model (' . g:llama_config.model_fim . '): '
+                \ . l:fim_status . ', Instruction model (' . g:llama_config.model_inst . '): '
+                \ . l:inst_status
         elseif a:type ==# 'fim'
             let l:fim_status = s:get_model_status(g:llama_config.model_fim, l:models)
             let s:status_messages.fim = 'FIM model (' . g:llama_config.model_fim . '): ' . l:fim_status
@@ -379,7 +384,7 @@ function! s:status_on_exit(type, job_id, exit_code, event = v:null)
     if a:exit_code != 0
         call llama#debug_log('status_on_exit (' . a:type . '): curl failed with exit code ' . a:exit_code)
         if a:type ==# 'both'
-            echo 'LlamaStatus: ❌ Server not reachable'
+            echo s:status_prefix() . 'LlamaStatus: ❌ Server not reachable'
         elseif a:type ==# 'fim'
             let s:status_messages.fim = 'FIM server: ❌ Not reachable'
             let s:status_messages.count += 1
@@ -392,10 +397,15 @@ function! s:status_on_exit(type, job_id, exit_code, event = v:null)
     endif
 endfunction
 
+function! s:status_prefix()
+    let l:profile = get(s:status_messages, 'profile', '')
+    return empty(l:profile) ? '' : 'Profile: ' . l:profile . ', '
+endfunction
+
 function! s:display_status_if_ready()
     " Wait for both FIM and instruction responses.
     if s:status_messages.count >= 2
-        echo s:status_messages.fim . ', ' . s:status_messages.inst
+        echo s:status_prefix() . s:status_messages.fim . ', ' . s:status_messages.inst
     endif
 endfunction
 
@@ -1145,7 +1155,7 @@ function! llama#fim(pos_x, pos_y, is_auto, prev, use_cache) abort
             let s:timer_fim = -1
         endif
 
-        let s:timer_fim = timer_start(100, {-> llama#fim(a:pos_x, a:pos_y, v:true, a:prev, a:use_cache)})
+        let s:timer_fim = timer_start(g:llama_config.fim_debounce_ms, {-> llama#fim(a:pos_x, a:pos_y, v:true, a:prev, a:use_cache)})
         return
     endif
 
@@ -1792,7 +1802,7 @@ function! s:fim_render(pos_x, pos_y, responses, selected)
         exe 'inoremap <buffer> ' . g:llama_config.keymap_fim_accept_word . ' <C-\><C-O>:call llama#fim_accept(''word'')<CR>'
     endif
 
-    " setup cycle shortcuts (always, to prevent <C-J>/<C-K> from moving the cursor)
+    " setup cycle shortcuts (always, so the configured keys are consumed)
     " llama#fim_cycle returns '' early when there is nothing to cycle
     if g:llama_config.keymap_fim_next != ''
         exe 'inoremap <expr> <buffer> ' . g:llama_config.keymap_fim_next . ' llama#fim_cycle(1)'
